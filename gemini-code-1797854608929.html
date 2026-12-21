@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Per Annum - Admin & User Offline Deposit Prototype</title>
+  <style>
+    :root {
+      --bg-page: #f5f6f8;
+      --bg-surface: #ffffff;
+      --bg-soft: #f8fafc;
+      --border: #e5e7eb;
+      --border-strong: #cbd5e1;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --brand-blue: #2563eb;
+      --brand-blue-hover: #1d4ed8;
+      --brand-navy: #334155;
+      --brand-orange: #f59e0b;
+      --brand-orange-hover: #d97706;
+      --brand-teal: #0ea5e9;
+      --brand-green: #16a34a;
+      --brand-green-soft: #ecfdf5;
+      --brand-green-border: #86efac;
+      --brand-red-bg: #fee2e2;
+      --brand-red-text: #b91c1c;
+      --accent-dark: #18181b;
+      --accent-forest: #0f3d2e;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-modal: 0 20px 45px rgba(15, 23, 42, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Mode Switcher Bar */
+    .mode-switcher {
+      background: #0f172a;
+      color: #fff;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    .mode-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mode-brand {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #e2e8f0;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-tab {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-tab.active {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #ffffff;
+    }
+
+    .mode-sync-pill {
+      font-size: 11.5px;
+      color: #86efac;
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid rgba(134, 239, 172, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Shared Buttons & Toast */
+    .btn-dark {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-dark:hover {
+      background: #27272a;
+    }
+
+    .btn-dark:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      left: auto;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 15px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      box-shadow: var(--shadow-modal);
+      display: none;
+      z-index: 90;
+      max-width: 380px;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    /* =========================================
+       ADMIN FLOW STYLES (Scoped)
+       ========================================= */
+    .admin-app {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .admin-topbar {
+      min-height: 54px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .admin-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .admin-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+
+    .admin-logo-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #e0e7ff;
+      color: var(--brand-blue);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .admin-hamburger {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 15px;
+    }
+
+    .admin-user-summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .admin-user-id {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .admin-user-info {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .admin-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-logout {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 205px minmax(0, 1fr) 225px;
+      gap: 14px;
+      padding: 14px;
+      flex: 1;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .admin-sidebar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      height: fit-content;
+      box-shadow: var(--shadow-card);
+    }
+
+    .admin-search {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+
+    .admin-subtabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .admin-subtab {
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .admin-subtab.active {
+      background: var(--brand-blue);
+      color: #fff;
+      border-color: var(--brand-blue);
+    }
+
+    .admin-nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .admin-nav-item {
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .admin-nav-item:hover {
+      background: var(--bg-soft);
+      color: var(--text-primary);
+    }
+
+    .admin-nav-item.active {
+      background: #eff6ff;
+      color: var(--brand-blue);
+      font-weight: 600;
+    }
+
+    .admin-workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .admin-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .admin-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .admin-card-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .notif-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .notif-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fcfcfd;
+    }
+
+    .notif-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .notif-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 2px;
+      bottom: 2px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--brand-green);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    .fin-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .fin-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      background: #fcfcfd;
+    }
+
+    .fin-label {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .fin-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .badge-paid {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .btn-remove-ref {
+      background: var(--brand-red-bg);
+      color: var(--brand-red-text);
+      border: 1px solid #fecaca;
+      border-radius: var(--radius-sm);
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      background: var(--bg-soft);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .stat-note {
+      font-size: 10.5px;
+      color: #15803d;
+      margin-top: 2px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 640px;
+    }
+
+    .admin-table th, .admin-table td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .admin-table th {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      background: var(--bg-soft);
+    }
+
+    .pill-fresh {
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill-plan {
+      background: #f1f5f9;
+      color: #334155;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-deploy-sm {
+      background: #eff6ff;
+      color: var(--brand-blue);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-sm);
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .admin-rail {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      height: fit-content;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .rail-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .rail-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .rail-select {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      background: #fff;
+    }
+
+    .btn-blue {
+      background: var(--brand-blue);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-orange {
+      background: var(--brand-orange);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-slate {
+      background: #64748b;
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .badge-new-admin {
+      background: #10b981;
+      color: #fff;
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .btn-teal {
+      background: var(--brand-teal);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .rail-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    /* =========================================
+       USER FLOW STYLES (Scoped)
+       ========================================= */
+    .user-app {
+      display: flex;
+      flex: 1;
+      min-height: calc(100vh - 44px);
+    }
+
+    .user-sidebar {
+      width: 224px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .user-brand {
+      height: 60px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .user-brand-mark {
+      width: 24px;
+      height: 24px;
+      background: var(--accent-dark);
+      color: #fff;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .nav-section {
+      padding: 16px 12px 6px;
+    }
+
+    .nav-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      padding: 0 10px 8px;
+      text-transform: uppercase;
+    }
+
+    .nav-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .nav-btn.active {
+      background: #f3f4f6;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .badge-new {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--brand-green);
+      background: var(--brand-green-soft);
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .user-main-shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .user-topbar {
+      min-height: 60px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .user-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-drawer-btn {
+      display: none;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+
+    .breadcrumb-muted {
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-meta {
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .user-handle {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--brand-green);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    .user-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .wallet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wallet-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .wallet-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .wallet-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .balance-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .info-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1px solid var(--text-muted);
+      font-size: 10px;
+      display: inline-grid;
+      place-items: center;
+      color: var(--text-muted);
+    }
+
+    .balance-value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .support-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      height: fit-content;
+    }
+
+    .support-body {
+      padding: 18px;
+    }
+
+    .support-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--brand-green);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .support-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .support-copy {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin: 8px 0 14px;
+      line-height: 1.5;
+    }
+
+    .support-banner {
+      height: 104px;
+      background: linear-gradient(135deg, #e5e7eb 0%, #cbd5e1 100%);
+      display: flex;
+      align-items: flex-end;
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .section-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .product-tile {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      cursor: pointer;
+      overflow: hidden;
+      text-align: center;
+      position: relative;
+    }
+
+    .product-tile.active {
+      border: 2px solid var(--accent-forest);
+    }
+
+    .tile-new {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: var(--brand-green);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    .tile-main {
+      padding: 16px 8px 12px;
+    }
+
+    .tile-num {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .tile-unit {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .tile-rate {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 6px;
+      background: var(--bg-soft);
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border);
+    }
+
+    .product-tile.active .tile-rate {
+      background: var(--accent-forest);
+      color: #fff;
+      border-top-color: var(--accent-forest);
+    }
+
+    .bucket-card {
+      border: 1px solid var(--brand-green-border);
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .bucket-card.neutral {
+      border-color: var(--border);
+    }
+
+    .bucket-top {
+      margin-bottom: 10px;
+    }
+
+    .check-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .check-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--brand-green);
+      cursor: pointer;
+    }
+
+    .bucket-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .bucket-title {
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .bucket-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      max-width: 460px;
+    }
+
+    .bucket-amount {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--brand-green);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .details-list {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .details-list.open {
+      display: flex;
+    }
+
+    .detail-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .plan-banner {
+      background: var(--accent-forest);
+      color: #fff;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .plan-banner-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .plan-banner-copy {
+      font-size: 12px;
+      color: #d1fae5;
+      line-height: 1.45;
+    }
+
+    .summary-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .summary-total {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 4px 0 14px;
+    }
+
+    .summary-breakdown {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-surface);
+      width: 100%;
+      max-width: 520px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .modal-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 78vh;
+      overflow-y: auto;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--brand-navy);
+      color: #fff;
+      border-color: var(--brand-navy);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      background: #fff;
+    }
+
+    .helper-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      color: #0c4a6e;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      display: none;
+    }
+
+    .helper-box.show {
+      display: block;
+    }
+
+    .proof-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .proof-or {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .upload-box {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+      cursor: pointer;
+      background: var(--bg-soft);
+    }
+
+    .error-msg {
+      color: var(--brand-red-text);
+      font-size: 12px;
+      display: none;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: #94a3b8;
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: not-allowed;
+    }
+
+    .btn-submit.ready {
+      background: var(--brand-navy);
+      cursor: pointer;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 12px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .admin-shell {
+        grid-template-columns: 190px minmax(0, 1fr);
+      }
+      .admin-rail {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        align-items: start;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .admin-shell {
+        grid-template-columns: 1fr;
+      }
+      .admin-sidebar {
+        display: none;
+      }
+      .admin-sidebar.mobile-open {
+        display: block;
+      }
+      .content-grid {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+      .user-drawer-btn {
+        display: inline-grid;
+        place-items: center;
+      }
+      .user-sidebar {
+        position: fixed;
+        top: 44px;
+        left: 0;
+        bottom: 0;
+        z-index: 70;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: var(--shadow-modal);
+      }
+      .user-sidebar.mobile-open {
+        transform: translateX(0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .notif-grid,
+      .fin-grid,
+      .summary-strip,
+      .product-grid,
+      .seg-group,
+      .proof-row {
+        grid-template-columns: 1fr;
+      }
+      .admin-user-info {
+        display: none;
+      }
+      .user-meta {
+        display: none;
+      }
+      .toast {
+        left: 12px;
+        right: 12px;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Screen Switcher -->
+  <div class="mode-switcher">
+    <div class="mode-left">
+      <span class="mode-brand">Per Annum Prototype</span>
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" id="tabAdmin" onclick="switchAppMode('admin')">1. Admin Portal</button>
+        <button type="button" class="mode-tab" id="tabUser" onclick="switchAppMode('user')">2. User Wallet &amp; Deploy</button>
+      </div>
+    </div>
+    <div class="mode-sync-pill" id="syncStatusPill">Shared Fresh Deposits: &#8377;0</div>
+  </div>
+
+  <!-- =========================================
+       SCREEN 1: ADMIN PORTAL
+       ========================================= -->
+  <div class="admin-app" id="adminApp">
+    <header class="admin-topbar">
+      <div class="admin-topbar-left">
+        <div class="admin-logo-wrap">
+          <div class="admin-logo-box">A</div>
+          <span>Admin</span>
+        </div>
+        <button type="button" class="admin-hamburger" id="toggleAdminSidebarBtn" title="Menu">&#9776;</button>
+        <div class="admin-user-summary">
+          <span class="admin-user-id">User - 6526110</span>
+          <span class="admin-user-info">INFO: Mr. Gaurang Bajpai (gaurang.bajpai@perannum.money) - INVESTOR (PERANNUM)</span>
+        </div>
+      </div>
+      <div class="admin-topbar-right">
+        <button type="button" class="btn-ghost" onclick="showToast('Feedback saved.')">Feedback</button>
+        <button type="button" class="btn-ghost" onclick="showToast('Support desk notified.')">Support</button>
+        <button type="button" class="btn-logout" onclick="switchAppMode('user')">Open User View</button>
+      </div>
+    </header>
+
+    <div class="admin-shell">
+      <aside class="admin-sidebar" id="adminSidebar">
+        <input type="text" class="admin-search" placeholder="Search User ID..." />
+        <div class="admin-subtabs">
+          <button type="button" class="admin-subtab active" onclick="setAdminSubTab(this)">PROFILE</button>
+          <button type="button" class="admin-subtab" onclick="setAdminSubTab(this)">DISBURSEMENT</button>
+        </div>
+        <ul class="admin-nav-list">
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Report Uploader</li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">TUDF</li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Generic Queries</li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Estates by Per Annum</li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Estates Internal Dashboard</li>
+          <li class="admin-nav-item active" onclick="setAdminNav(this)">P2P Loans <span>&#9662;</span></li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Role Management</li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Tranche</li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Secondary Bank Account</li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Cashback <span>&#9662;</span></li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">Referral Module</li>
+          <li class="admin-nav-item" onclick="setAdminNav(this)">IFA <span>&#9662;</span></li>
+        </ul>
+      </aside>
+
+      <main class="admin-workspace">
+        <section class="admin-card">
+          <div class="admin-card-title">Email Notifications</div>
+          <div class="admin-card-sub">Manage user notification preferences</div>
+          <div class="notif-grid">
+            <div class="notif-box">
+              <div>
+                <div class="notif-title">Proposal Notifications</div>
+                <div class="notif-desc">Receive proposal related emails</div>
+              </div>
+              <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+            </div>
+            <div class="notif-box">
+              <div>
+                <div class="notif-title">Activation Notifications</div>
+                <div class="notif-desc">Receive account activation emails</div>
+              </div>
+              <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+            </div>
+            <div class="notif-box">
+              <div>
+                <div class="notif-title">PA Transaction Notifications</div>
+                <div class="notif-desc">Receive PA transaction updates</div>
+              </div>
+              <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+            </div>
+            <div class="notif-box">
+              <div>
+                <div class="notif-title">PA Portfolio Notifications</div>
+                <div class="notif-desc">Receive PA portfolio updates</div>
+              </div>
+              <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+            </div>
+            <div class="notif-box">
+              <div>
+                <div class="notif-title">EMI Repayment Notifications</div>
+                <div class="notif-desc">Receive EMI repayment updates</div>
+              </div>
+              <label class="switch"><input type="checkbox" checked /><span class="slider"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-card">
+          <div class="admin-card-title">Financial Settings</div>
+          <div class="admin-card-sub">Investor fee and referral settings</div>
+          <div class="fin-grid">
+            <div class="fin-box">
+              <div class="fin-label">Fee Percentage</div>
+              <div class="fin-val">1%</div>
+            </div>
+            <div class="fin-box">
+              <div class="fin-label">Referrer Fee</div>
+              <div class="fin-val">1%</div>
+            </div>
+            <div class="fin-box">
+              <div class="fin-label">Registration Fees</div>
+              <span class="badge-paid">Paid</span>
+            </div>
+            <div class="fin-box">
+              <div class="fin-label">Referral Removal</div>
+              <button type="button" class="btn-remove-ref" onclick="showToast('Referral removal requested.')">Remove Referral</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-card">
+          <div class="wallet-head">
+            <div>
+              <div class="admin-card-title">Wallet Balance &amp; Offline Deposit Entries</div>
+              <div class="admin-card-sub" style="margin-bottom:0;">Fresh deposits sync directly to the user wallet undeployed balance</div>
+            </div>
+            <button type="button" class="btn-deploy-sm" onclick="switchAppMode('user')">View in User Wallet</button>
+          </div>
+
+          <div class="summary-strip">
+            <div class="stat-card">
+              <div class="stat-label">Fresh Deposits (Unmapped Wallet)</div>
+              <div class="stat-val" id="adminFreshBalance">&#8377;0</div>
+              <div class="stat-note">Available in User Wallet</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Plan-Mapped / Locked Balance</div>
+              <div class="stat-val" id="adminMappedBalance">&#8377;2,50,000</div>
+              <div class="stat-note">Locked to selected plan</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Total Recorded Entries</div>
+              <div class="stat-val" id="adminEntryCount">1</div>
+              <div class="stat-note">Live ledger</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Account Type</th>
+                  <th>Mode / Proof</th>
+                  <th>Investment Type</th>
+                  <th>Mapping Status</th>
+                  <th>Amount</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminLedgerBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <aside class="admin-rail">
+        <div>
+          <div class="rail-title" style="margin-bottom:6px;">IFA User Agreement</div>
+          <button type="button" class="btn-blue" onclick="showToast('Agreement email sent.')">Mail Agreement</button>
+        </div>
+
+        <div class="rail-divider"></div>
+        <div>
+          <div class="rail-title" style="margin-bottom:6px;">Create Wallet</div>
+          <div class="rail-row">
+            <select class="rail-select" id="walletSelect">
+              <option value="">Select Wallet</option>
+              <option value="P2P Wallet">P2P Wallet</option>
+              <option value="Escrow Wallet">Escrow Wallet</option>
+            </select>
+            <button type="button" class="btn-blue" style="width:auto;padding:6px 10px;" onclick="showToast('Wallet created.')">Create</button>
+          </div>
+        </div>
+
+        <div class="rail-divider"></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="rail-title">GENERATE</div>
+          <button type="button" class="btn-blue" onclick="showToast('Payment link generated.')">Generate Payment Link</button>
+          <button type="button" class="btn-orange" id="openDepositModalBtn">Submit Offline Deposit</button>
+          <button type="button" class="btn-slate" onclick="showToast('Estate payment link generated.')">
+            Estate Payment Link <span class="badge-new-admin">NEW</span>
+          </button>
+        </div>
+
+        <div class="rail-divider"></div>
+        <div>
+          <div class="rail-title" style="margin-bottom:6px;">Portfolio</div>
+          <button type="button" class="btn-teal" onclick="syncAllViews();showToast('Refreshed.');">REFRESH</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="footer">Admin 2.0 &copy; 2026</footer>
+  </div>
+
+  <!-- =========================================
+       SCREEN 2: USER WALLET & DEPLOY
+       ========================================= -->
+  <div class="user-app" id="userApp" style="display:none;">
+    <aside class="user-sidebar" id="userSidebar">
+      <div class="user-brand">
+        <div class="user-brand-mark">%</div>
+        <span>Per Annum</span>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">General</div>
+        <button type="button" class="nav-btn" onclick="showToast('Home view')">Home</button>
+        <button type="button" class="nav-btn" onclick="showToast('Portfolio view')">Portfolio</button>
+        <button type="button" class="nav-btn active" onclick="goToWallet()">Profile</button>
+        <button type="button" class="nav-btn" onclick="showToast('Rewards view')">
+          <span>Rewards</span>
+          <span class="badge-new">NEW</span>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Products</div>
+        <button type="button" class="nav-btn" onclick="showToast('Estates view')">Estates</button>
+        <button type="button" class="nav-btn" onclick="showToast('P2P Edge view')">P2P Edge</button>
+        <button type="button" class="nav-btn" onclick="showToast('NCDs view')">NCDs</button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">More</div>
+        <button type="button" class="nav-btn" onclick="showToast('Reports view')">Reports</button>
+        <button type="button" class="nav-btn" onclick="showToast('Transactions view')">Transactions</button>
+      </div>
+    </aside>
+
+    <div class="user-main-shell">
+      <header class="user-topbar">
+        <div class="user-topbar-left">
+          <button type="button" class="user-drawer-btn" id="toggleUserSidebarBtn" title="Menu">&#9776;</button>
+          <div class="breadcrumb" id="userBreadcrumb">
+            <span class="breadcrumb-muted" onclick="goToWallet()">My Profile</span>
+            <span>&gt;</span>
+            <span>Wallet</span>
+          </div>
+        </div>
+        <div class="user-chip">
+          <div class="user-meta">
+            <div class="user-name">Sourav S.</div>
+            <div class="user-handle">sourav.singh</div>
+          </div>
+          <div class="avatar">S</div>
+        </div>
+      </header>
+
+      <!-- Wallet View -->
+      <section class="content-grid" id="walletView">
+        <div class="stack">
+          <div class="user-card">
+            <div class="wallet-head">
+              <div>
+                <div class="wallet-title">Growth Plan</div>
+                <div class="wallet-sub" id="userGrowthSubtext">Includes &#8377;2,23,192 partial deposits + &#8377;0 fresh deposits</div>
+              </div>
+              <button type="button" class="btn-dark" onclick="switchAppMode('admin')">+ Add funds (Admin)</button>
+            </div>
+            <div class="wallet-bottom">
+              <div>
+                <div class="balance-label">Balance <span class="info-dot">i</span></div>
+                <div class="balance-value" id="userGrowthBalance">&#8377;16,20,224</div>
+              </div>
+              <button type="button" class="btn-dark" id="openDeployViewBtn">Deploy balance</button>
+            </div>
+          </div>
+
+          <div class="user-card">
+            <div class="wallet-head">
+              <div class="wallet-title">Estates</div>
+            </div>
+            <div class="wallet-bottom">
+              <div>
+                <div class="balance-label">Balance</div>
+                <div class="balance-value">&#8377;5,00,000</div>
+              </div>
+              <button type="button" class="btn-dark" onclick="showToast('Estates deployment opened.')">Deploy balance</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="support-card">
+          <div class="support-body">
+            <div class="support-kicker">Call us anytime</div>
+            <div class="support-title">Connect now!</div>
+            <p class="support-copy">Karan is here for you anytime you need help.</p>
+            <button type="button" class="btn-dark" style="width:100%;" onclick="showToast('Connecting with Karan...')">Call Now</button>
+          </div>
+          <div class="support-banner">Relationship Desk Available</div>
+        </aside>
+      </section>
+
+      <!-- Undeployed Funds View -->
+      <section class="content-grid" id="deployView" style="display:none;">
+        <div class="stack">
+          <div class="user-card">
+            <div class="section-kicker">Choose what to deploy</div>
+            <div style="font-size:15px;font-weight:600;margin-bottom:12px;">Select a product</div>
+
+            <div class="product-grid" id="productGrid">
+              <button type="button" class="product-tile active" data-plan="Growth X Plan" data-desc="Get the benefit of compounded returns by re-lending your monthly repayments back into the plan via e-mandates." data-partial="223192" data-ids="66631126JFYU:3000,09699100XOQM:94000,28208500PUEU:126192">
+                <span class="tile-new">NEW</span>
+                <div class="tile-main">
+                  <div class="tile-num">45</div>
+                  <div class="tile-unit">Days</div>
+                </div>
+                <div class="tile-rate">18-20%</div>
+              </button>
+
+              <button type="button" class="product-tile" data-plan="Growth Pro 6 Months Plan" data-desc="Get the benefit of compounded returns by re-lending your monthly repayments back into the plan via e-mandates." data-partial="920124" data-ids="84103705ZNVZ:81661,88301138EXLN:833463,14826870YGCXTD:5000">
+                <div class="tile-main">
+                  <div class="tile-num">6</div>
+                  <div class="tile-unit">Months</div>
+                </div>
+                <div class="tile-rate">10-12%</div>
+              </button>
+
+              <button type="button" class="product-tile" data-plan="Growth 2 Months Plan" data-desc="Short-term lending allocation with predictable monthly repayment cycles." data-partial="150000" data-ids="22910411KLMN:150000">
+                <div class="tile-main">
+                  <div class="tile-num">2</div>
+                  <div class="tile-unit">Months</div>
+                </div>
+                <div class="tile-rate">10-12%</div>
+              </button>
+
+              <button type="button" class="product-tile" data-plan="Growth 12 Months Plan" data-desc="Longer tenure lending allocation with steady monthly returns." data-partial="310000" data-ids="99182736PQRS:310000">
+                <div class="tile-main">
+                  <div class="tile-num">12</div>
+                  <div class="tile-unit">Months</div>
+                </div>
+                <div class="tile-rate">10-12%</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Partial Deposits Bucket -->
+          <div class="bucket-card" id="partialBucketCard">
+            <div class="bucket-top">
+              <label class="check-label">
+                <input type="checkbox" id="partialCheck" checked />
+                <span>Deploy <span style="color:var(--text-muted);font-weight:500;">(Default Selected)</span></span>
+              </label>
+            </div>
+            <div class="bucket-row">
+              <div>
+                <div class="bucket-title">Partial Deposits</div>
+                <div class="bucket-desc">Deposits that were not deployed earlier due to in-adequate borrowers.</div>
+                <button type="button" class="link-btn" id="togglePartialDetailsBtn">View Details &#9662;</button>
+              </div>
+              <div class="bucket-amount" id="partialAmountText">&#8377;2,23,192</div>
+            </div>
+            <div class="details-list" id="partialDetailsList"></div>
+          </div>
+
+          <!-- Fresh Deposits Bucket -->
+          <div class="bucket-card neutral" id="freshBucketCard">
+            <div class="bucket-top">
+              <label class="check-label">
+                <input type="checkbox" id="freshCheck" />
+                <span>Deploy <span style="color:var(--text-muted);font-weight:500;">(Optional)</span></span>
+              </label>
+            </div>
+            <div class="bucket-row">
+              <div>
+                <div class="bucket-title">Fresh Deposits</div>
+                <button type="button" class="link-btn" id="toggleFreshDetailsBtn">View Details &#9662;</button>
+              </div>
+              <div class="bucket-amount" id="freshAmountText">&#8377;0</div>
+            </div>
+            <div class="details-list" id="freshDetailsList"></div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="plan-banner">
+            <div class="plan-banner-title" id="planBannerTitle">Growth X Plan</div>
+            <div class="plan-banner-copy" id="planBannerCopy">
+              Get the benefit of compounded returns by re-lending your monthly repayments back into the plan via e-mandates.
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">Total deployment</div>
+            <div class="summary-total" id="totalDeploymentValue">&#8377;2,23,192</div>
+
+            <div class="summary-breakdown">
+              <div class="breakdown-row">
+                <span>Partial Deposits</span>
+                <span id="summaryPartial">&#8377;2,23,192</span>
+              </div>
+              <div class="breakdown-row">
+                <span>Fresh Deposits</span>
+                <span id="summaryFresh">&#8377;0</span>
+              </div>
+            </div>
+
+            <button type="button" class="btn-dark" style="width:100%;" id="proceedDeployBtn">Proceed</button>
+          </div>
+        </aside>
+      </section>
+    </div>
+  </div>
+
+  <!-- Admin Submit Offline Deposit Modal -->
+  <div class="modal-backdrop" id="depositModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Submit Offline Deposit</h2>
+        <button type="button" class="modal-close" id="closeDepositModalBtn">&times;</button>
+      </div>
+      <form class="modal-body" id="offlineDepositForm" novalidate>
+        <div class="field-group">
+          <label class="field-label">Account Type</label>
+          <div class="seg-group">
+            <button type="button" class="seg-btn active" id="acctVirtualBtn">Virtual Account</button>
+            <button type="button" class="seg-btn" id="acctEscrowBtn">Main Escrow</button>
+          </div>
+        </div>
+
+        <div class="field-group" id="modeGroup" style="display:none;">
+          <label class="field-label" for="modeSelect">Mode of Transaction</label>
+          <select class="form-control" id="modeSelect">
+            <option value="">Select Transaction Mode</option>
+            <option value="NEFT">NEFT</option>
+            <option value="IMPS">IMPS</option>
+            <option value="RTGS">RTGS</option>
+            <option value="Cheque Deposit">Cheque Deposit</option>
+            <option value="UPI">UPI</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="investmentTypeSelect">Investment Type</label>
+          <select class="form-control" id="investmentTypeSelect" required>
+            <option value="">Select Investment Type</option>
+            <option value="Add as Fresh Deposits">Add as Fresh Deposits</option>
+            <option value="Monthly Plan">Monthly Plan</option>
+            <option value="Growth Plus">Growth Plus</option>
+            <option value="Growth Plus Topup">Growth Plus Topup</option>
+            <option value="Growth Pro">Growth Pro</option>
+            <option value="Growth Pro Topup">Growth Pro Topup</option>
+            <option value="Growth Pro 6 months">Growth Pro 6 months</option>
+            <option value="Growth Pro 6 months Topup">Growth Pro 6 months Topup</option>
+            <option value="Growth X">Growth X</option>
+            <option value="Growth X Topup">Growth X Topup</option>
+          </select>
+          <div class="helper-box" id="freshDepositHelper">
+            This amount will be added as undeployed balance in the user's wallet. No growth plan lock-in will be created now.
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="amountInput">Amount (INR)</label>
+          <input type="number" class="form-control" id="amountInput" min="1" step="1" placeholder="0" required />
+        </div>
+
+        <div class="field-group" id="proofGroup" style="display:none;">
+          <label class="field-label">Transaction ID or Payment Proof</label>
+          <div class="proof-row">
+            <input type="text" class="form-control" id="txnIdInput" placeholder="Transaction ID" />
+            <span class="proof-or">OR</span>
+            <label class="upload-box" for="proofFileInput" id="proofFileLabel">Upload or Drop a file</label>
+            <input type="file" id="proofFileInput" style="display:none;" />
+          </div>
+        </div>
+
+        <div class="error-msg" id="formError"></div>
+        <button type="submit" class="btn-submit" id="submitDepositBtn" disabled>Submit</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    const state = {
+      appMode: 'admin',
+      userView: 'wallet',
+      accountType: 'Virtual Account',
+      growthTotalBalance: 1620224,
+      mappedBalance: 250000,
+      adminEntries: [
+        {
+          id: 'seed-1',
+          date: '21 Dec 2026',
+          accountType: 'Virtual Account',
+          proof: 'Auto-matched',
+          investmentType: 'Growth X',
+          mapped: true,
+          amount: 250000
+        }
+      ],
+      freshDeposits: [],
+      selectedPlan: {
+        name: 'Growth X Plan',
+        desc: 'Get the benefit of compounded returns by re-lending your monthly repayments back into the plan via e-mandates.',
+        partial: 223192,
+        ids: [
+          { id: '66631126JFYU', amount: 3000 },
+          { id: '09699100XOQM', amount: 94000 },
+          { id: '28208500PUEU', amount: 126192 }
+        ]
+      }
+    };
+
+    function formatINR(num) {
+      return '\u20B9' + Number(num).toLocaleString('en-IN');
+    }
+
+    function getFreshTotal() {
+      return state.freshDeposits.reduce((sum, item) => sum + item.amount, 0);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.remove('show'), 3400);
+    }
+
+    function switchAppMode(mode) {
+      state.appMode = mode;
+      const isAdmin = mode === 'admin';
+      document.getElementById('adminApp').style.display = isAdmin ? 'flex' : 'none';
+      document.getElementById('userApp').style.display = isAdmin ? 'none' : 'flex';
+      document.getElementById('tabAdmin').classList.toggle('active', isAdmin);
+      document.getElementById('tabUser').classList.toggle('active', !isAdmin);
+      document.getElementById('adminSidebar').classList.remove('mobile-open');
+      document.getElementById('userSidebar').classList.remove('mobile-open');
+      syncAllViews();
+    }
+
+    function goToWallet() {
+      state.userView = 'wallet';
+      document.getElementById('walletView').style.display = 'grid';
+      document.getElementById('deployView').style.display = 'none';
+      document.getElementById('userBreadcrumb').innerHTML =
+        '<span class="breadcrumb-muted" onclick="goToWallet()">My Profile</span><span>&gt;</span><span>Wallet</span>';
+      renderUserWallet();
+    }
+
+    function goToDeploy() {
+      state.userView = 'deploy';
+      document.getElementById('walletView').style.display = 'none';
+      document.getElementById('deployView').style.display = 'grid';
+      document.getElementById('userBreadcrumb').innerHTML =
+        '<span class="breadcrumb-muted" onclick="goToWallet()">Growth Plan</span><span>&gt;</span><span>Undeployed funds</span>';
+      renderUserDeploy();
+    }
+
+    function renderAdmin() {
+      const freshTotal = getFreshTotal();
+      document.getElementById('adminFreshBalance').textContent = formatINR(freshTotal);
+      document.getElementById('adminMappedBalance').textContent = formatINR(state.mappedBalance);
+      document.getElementById('adminEntryCount').textContent = String(state.adminEntries.length);
+
+      document.getElementById('adminLedgerBody').innerHTML = state.adminEntries.map((entry) => {
+        const badge = entry.mapped
+          ? '<span class="pill-plan">Locked to ' + entry.investmentType + '</span>'
+          : '<span class="pill-fresh">Unmapped Wallet Balance</span>';
+        const action = entry.mapped
+          ? '<span style="color:#64748b;font-size:11px;">Mapped</span>'
+          : '<button type="button" class="btn-deploy-sm" onclick="switchAppMode(\'user\');goToDeploy();">Deploy in Wallet</button>';
+
+        return `
+          <tr>
+            <td>${entry.date}</td>
+            <td>${entry.accountType}</td>
+            <td>${entry.proof}</td>
+            <td>${entry.investmentType}</td>
+            <td>${badge}</td>
+            <td>${formatINR(entry.amount)}</td>
+            <td>${action}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderUserWallet() {
+      const freshTotal = getFreshTotal();
+      document.getElementById('userGrowthBalance').textContent = formatINR(state.growthTotalBalance);
+      document.getElementById('userGrowthSubtext').textContent =
+        'Includes ' + formatINR(state.selectedPlan.partial) + ' partial deposits + ' + formatINR(freshTotal) + ' fresh deposits';
+    }
+
+    function renderUserDeploy() {
+      const plan = state.selectedPlan;
+      const freshTotal = getFreshTotal();
+
+      document.getElementById('planBannerTitle').textContent = plan.name;
+      document.getElementById('planBannerCopy').textContent = plan.desc;
+
+      document.getElementById('partialAmountText').textContent = formatINR(plan.partial);
+      document.getElementById('partialDetailsList').innerHTML = plan.ids
+        .map((row) => '<div class="detail-item"><span>Deposit ID: ' + row.id + '</span><span>' + formatINR(row.amount) + '</span></div>')
+        .join('');
+
+      document.getElementById('freshAmountText').textContent = formatINR(freshTotal);
+      const freshList = document.getElementById('freshDetailsList');
+      if (state.freshDeposits.length === 0) {
+        freshList.innerHTML = '<div class="detail-item"><span>No fresh deposits available</span><span>&#8377;0</span></div>';
+      } else {
+        freshList.innerHTML = state.freshDeposits
+          .map((row) => '<div class="detail-item"><span>Deposit ID: ' + row.id + '</span><span>' + formatINR(row.amount) + '</span></div>')
+          .join('');
+      }
+
+      const partialCheck = document.getElementById('partialCheck');
+      const freshCheck = document.getElementById('freshCheck');
+
+      if (freshTotal === 0) {
+        freshCheck.checked = false;
+        freshCheck.disabled = true;
+      } else {
+        freshCheck.disabled = false;
+      }
+
+      document.getElementById('partialBucketCard').classList.toggle('neutral', !partialCheck.checked);
+      document.getElementById('freshBucketCard').classList.toggle('neutral', !freshCheck.checked);
+
+      const selectedPartial = partialCheck.checked ? plan.partial : 0;
+      const selectedFresh = freshCheck.checked ? freshTotal : 0;
+      const totalDeploy = selectedPartial + selectedFresh;
+
+      document.getElementById('summaryPartial').textContent = formatINR(selectedPartial);
+      document.getElementById('summaryFresh').textContent = formatINR(selectedFresh);
+      document.getElementById('totalDeploymentValue').textContent = formatINR(totalDeploy);
+      document.getElementById('proceedDeployBtn').disabled = totalDeploy <= 0;
+    }
+
+    function syncAllViews() {
+      const freshTotal = getFreshTotal();
+      document.getElementById('syncStatusPill').textContent = 'Shared Fresh Deposits: ' + formatINR(freshTotal);
+      renderAdmin();
+      renderUserWallet();
+      if (state.userView === 'deploy') {
+        renderUserDeploy();
+      }
+    }
+
+    /* Admin Modal Controls */
+    const depositModal = document.getElementById('depositModal');
+    const acctVirtualBtn = document.getElementById('acctVirtualBtn');
+    const acctEscrowBtn = document.getElementById('acctEscrowBtn');
+    const modeGroup = document.getElementById('modeGroup');
+    const proofGroup = document.getElementById('proofGroup');
+    const modeSelect = document.getElementById('modeSelect');
+    const investmentTypeSelect = document.getElementById('investmentTypeSelect');
+    const freshDepositHelper = document.getElementById('freshDepositHelper');
+    const amountInput = document.getElementById('amountInput');
+    const txnIdInput = document.getElementById('txnIdInput');
+    const proofFileInput = document.getElementById('proofFileInput');
+    const proofFileLabel = document.getElementById('proofFileLabel');
+    const submitDepositBtn = document.getElementById('submitDepositBtn');
+    const formError = document.getElementById('formError');
+    const offlineDepositForm = document.getElementById('offlineDepositForm');
+
+    function setAccountType(type) {
+      state.accountType = type;
+      const isEscrow = type === 'Main Escrow';
+      acctVirtualBtn.classList.toggle('active', !isEscrow);
+      acctEscrowBtn.classList.toggle('active', isEscrow);
+      modeGroup.style.display = isEscrow ? 'flex' : 'none';
+      proofGroup.style.display = isEscrow ? 'flex' : 'none';
+      validateForm();
+    }
+
+    function validateForm() {
+      const invType = investmentTypeSelect.value;
+      const amt = Number(amountInput.value);
+      let valid = Boolean(invType) && amt > 0;
+      if (state.accountType === 'Main Escrow') {
+        const hasMode = Boolean(modeSelect.value);
+        const hasProof = Boolean(txnIdInput.value.trim()) || (proofFileInput.files && proofFileInput.files.length > 0);
+        valid = valid && hasMode && hasProof;
+      }
+      submitDepositBtn.disabled = !valid;
+      submitDepositBtn.classList.toggle('ready', valid);
+      formError.classList.remove('show');
+    }
+
+    document.getElementById('openDepositModalBtn').addEventListener('click', () => {
+      offlineDepositForm.reset();
+      proofFileLabel.textContent = 'Upload or Drop a file';
+      setAccountType('Virtual Account');
+      freshDepositHelper.classList.remove('show');
+      validateForm();
+      depositModal.classList.add('open');
+    });
+
+    document.getElementById('closeDepositModalBtn').addEventListener('click', () => depositModal.classList.remove('open'));
+    depositModal.addEventListener('click', (e) => {
+      if (e.target === depositModal) depositModal.classList.remove('open');
+    });
+
+    acctVirtualBtn.addEventListener('click', () => setAccountType('Virtual Account'));
+    acctEscrowBtn.addEventListener('click', () => setAccountType('Main Escrow'));
+
+    investmentTypeSelect.addEventListener('change', () => {
+      freshDepositHelper.classList.toggle('show', investmentTypeSelect.value === 'Add as Fresh Deposits');
+      validateForm();
+    });
+    modeSelect.addEventListener('change', validateForm);
+    amountInput.addEventListener('input', validateForm);
+    txnIdInput.addEventListener('input', validateForm);
+    proofFileInput.addEventListener('change', () => {
+      proofFileLabel.textContent = proofFileInput.files && proofFileInput.files[0] ? proofFileInput.files[0].name : 'Upload or Drop a file';
+      validateForm();
+    });
+
+    offlineDepositForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const invType = investmentTypeSelect.value;
+      const amt = Number(amountInput.value);
+      if (!invType || !(amt > 0)) {
+        formError.textContent = 'Please select an investment type and enter an amount greater than 0.';
+        formError.classList.add('show');
+        return;
+      }
+
+      let proofSummary = 'Auto-matched';
+      if (state.accountType === 'Main Escrow') {
+        const mode = modeSelect.value;
+        const txn = txnIdInput.value.trim();
+        const fileName = proofFileInput.files && proofFileInput.files[0] ? proofFileInput.files[0].name : '';
+        if (!mode || (!txn && !fileName)) {
+          formError.textContent = 'For Main Escrow, select a mode and enter a Transaction ID or upload proof.';
+          formError.classList.add('show');
+          return;
+        }
+        proofSummary = mode + ' - ' + (txn || fileName);
+      }
+
+      const isFresh = invType === 'Add as Fresh Deposits';
+      state.adminEntries.unshift({
+        id: 'entry-' + Date.now(),
+        date: '21 Dec 2026',
+        accountType: state.accountType,
+        proof: proofSummary,
+        investmentType: invType,
+        mapped: !isFresh,
+        amount: amt
+      });
+
+      if (isFresh) {
+        const depositId = String(Math.floor(10000000 + Math.random() * 90000000)) + 'FRSH';
+        state.freshDeposits.push({ id: depositId, amount: amt });
+        state.growthTotalBalance += amt;
+        showToast('Added ' + formatINR(amt) + ' as Fresh Deposit. Visible in User Wallet.');
+      } else {
+        state.mappedBalance += amt;
+        showToast('Submitted ' + formatINR(amt) + ' locked to ' + invType + '.');
+      }
+
+      depositModal.classList.remove('open');
+      syncAllViews();
+    });
+
+    /* User Deploy Controls */
+    document.getElementById('openDeployViewBtn').addEventListener('click', goToDeploy);
+
+    document.querySelectorAll('.product-tile').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        document.querySelectorAll('.product-tile').forEach((el) => el.classList.remove('active'));
+        tile.classList.add('active');
+        state.selectedPlan = {
+          name: tile.dataset.plan,
+          desc: tile.dataset.desc,
+          partial: Number(tile.dataset.partial),
+          ids: tile.dataset.ids.split(',').map((pair) => {
+            const [id, amount] = pair.split(':');
+            return { id, amount: Number(amount) };
+          })
+        };
+        renderUserDeploy();
+      });
+    });
+
+    document.getElementById('partialCheck').addEventListener('change', renderUserDeploy);
+    document.getElementById('freshCheck').addEventListener('change', renderUserDeploy);
+
+    document.getElementById('togglePartialDetailsBtn').addEventListener('click', function () {
+      const open = document.getElementById('partialDetailsList').classList.toggle('open');
+      this.innerHTML = open ? 'View Details &#9652;' : 'View Details &#9662;';
+    });
+
+    document.getElementById('toggleFreshDetailsBtn').addEventListener('click', function () {
+      const open = document.getElementById('freshDetailsList').classList.toggle('open');
+      this.innerHTML = open ? 'View Details &#9652;' : 'View Details &#9662;';
+    });
+
+    document.getElementById('proceedDeployBtn').addEventListener('click', () => {
+      const partialCheck = document.getElementById('partialCheck');
+      const freshCheck = document.getElementById('freshCheck');
+      const freshTotal = getFreshTotal();
+      const deployPartial = partialCheck.checked ? state.selectedPlan.partial : 0;
+      const deployFresh = freshCheck.checked ? freshTotal : 0;
+      const total = deployPartial + deployFresh;
+      if (total <= 0) return;
+
+      if (deployPartial > 0) {
+        state.selectedPlan.partial = 0;
+        state.selectedPlan.ids = [];
+        partialCheck.checked = false;
+      }
+      if (deployFresh > 0) {
+        state.freshDeposits = [];
+        freshCheck.checked = false;
+        state.adminEntries.forEach((row) => {
+          if (!row.mapped) {
+            row.mapped = true;
+            row.investmentType = state.selectedPlan.name;
+          }
+        });
+        state.mappedBalance += deployFresh;
+      }
+      state.growthTotalBalance = Math.max(0, state.growthTotalBalance - total);
+      syncAllViews();
+      showToast('Deployed ' + formatINR(total) + ' into ' + state.selectedPlan.name + '.');
+    });
+
+    function setAdminSubTab(btn) {
+      document.querySelectorAll('.admin-subtab').forEach((el) => el.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function setAdminNav(item) {
+      document.querySelectorAll('.admin-nav-item').forEach((el) => el.classList.remove('active'));
+      item.classList.add('active');
+    }
+
+    document.getElementById('toggleAdminSidebarBtn').addEventListener('click', () => {
+      document.getElementById('adminSidebar').classList.toggle('mobile-open');
+    });
+
+    document.getElementById('toggleUserSidebarBtn').addEventListener('click', () => {
+      document.getElementById('userSidebar').classList.toggle('mobile-open');
+    });
+
+    syncAllViews();
+  </script>
+</body>
+</html>
